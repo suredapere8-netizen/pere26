@@ -519,7 +519,7 @@ function render(){
          <div class="whint"><b>Clic</b> para mirar con el ratón · <b>W A S D</b> moverse · <b>Shift</b> galopar · <b>C</b> bajar o subir del caballo · <b>E</b> entrar</div>
          <div class="say" id="say" hidden></div><button class="prompt" id="prompt" data-act="enter" hidden></button>
          <div class="touch"><div class="joy" id="joy"><div class="knob"></div></div><div class="tbtns"><button data-act="enter">Acción</button><button data-act="mount" id="mountBtn">Bajar</button><button id="gal">Galope</button></div></div></div>
-       <div class="travel"><span>Viajar a</span>${Object.entries(TRAVEL).map(([k,v])=>`<button data-go="${k}">${v[0]}</button>`).join('')}</div></section>`;
+       <div class="travel"><button class="buy" data-act="civm">🏗️ Construir</button><span>Viajar a</span>${Object.entries(TRAVEL).map(([k,v])=>`<button data-go="${k}">${v[0]}</button>`).join('')}</div></section>`;
   root.innerHTML = hud + `<div class="app ${GEO.world&&ui.view==='map'&&ui.big!==false?'wide':''} ${ui.noSide?'noside':''}">${left}<aside class="side">
       <nav class="tabs">${[['ejercito','Ejército'],['juegos','Operaciones'],['misiones','Órdenes'],...(ui.more||!['ejercito','juegos','misiones'].includes(ui.tab)?[['imperio','Imperio'],['tareas','Tareas'],['arsenal','Arsenal'],['aspecto','Aspecto'],['parte','Parte']]:[])].map(([k,l])=>`<button data-tab="${k}" class="${ui.tab===k?'on':''}">${l}${(k==='tareas'&&['t1','t2','t3'].some(t=>!S.done[t]))||(k==='misiones'&&(P0().chests>0||!P0().mis.all))?'<span class="dot"></span>':''}</button>`).join('')}<button data-act="more" class="moreb">${ui.more||!['ejercito','juegos','misiones'].includes(ui.tab)?'Menos ▴':'Más ▾'}</button></nav>
       <div class="pane">${paneHTML(ui.tab)}</div></aside></div>`;
@@ -635,7 +635,7 @@ function renderPick(root){
 
 // ================= EVENTOS =================
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-diff],[data-skill],[data-gen],[data-bld],[data-wup],[data-dip],[data-evc],[data-race],[data-tc],[data-flyto],[data-zoomreg],[data-pick],[data-region],[data-tab],[data-view],[data-buy],[data-task],[data-act],[data-go],[data-trip],[data-skin],[data-wbuy],[data-tax],[data-rbuy],[data-life],[data-tac],[data-doct]');
+  const b=e.target.closest('[data-diff],[data-skill],[data-gen],[data-bld],[data-wup],[data-dip],[data-evc],[data-race],[data-tc],[data-flyto],[data-zoomreg],[data-pick],[data-region],[data-tab],[data-view],[data-buy],[data-task],[data-act],[data-go],[data-trip],[data-skin],[data-wbuy],[data-tax],[data-rbuy],[data-life],[data-civ],[data-tac],[data-doct]');
   if(!b||b.disabled)return;
   const d=b.dataset;if(typeof empClick==='function'&&empClick(d))return;
   if(d.tc){ui.tsel=d.tc;countryCities(d.tc);sfx('click');render();const tp=document.getElementById('tpanel');if(tp&&tp.scrollIntoView)tp.scrollIntoView({block:'nearest',behavior:'smooth'});return}
@@ -673,6 +673,8 @@ document.addEventListener('click',e=>{
   if(d.act==='parade'){$('#modal').hidden=true;if(cleanup){cleanup();cleanup=null}return parade(d.t||'')}
   if(d.act==='close')return closeModal();
   if(d.life){lifeAct(d.life);return}
+  if(d.civ){civBuild(d.civ);return}
+  if(d.act==='civm'){modalWith(()=>`<h2>Construir en tu ciudad</h2>${civHTML()}<button class="btn ghost" data-act="close">Cerrar</button>`);return}
   if(d.rbuy&&RES[d.rbuy]){const c=RES[d.rbuy].p*20;if(S.money<c)return;S.money-=c;res0()[d.rbuy]+=20;sfx('coin');save();render();return}
   if(d.act==='cfg'){ui.cfg=!ui.cfg;render();return}
   if(d.act==='more'){ui.more=!(ui.more||!['ejercito','juegos','misiones'].includes(ui.tab));if(!ui.more&&!['ejercito','juegos','misiones'].includes(ui.tab))ui.tab='ejercito';render();return}
@@ -1143,7 +1145,7 @@ function sfx(n,v=1,pan=0,lp=0){
 const P3={x:0,z:42,yaw:0,pitch:0,mounted:true,hx:0,hz:42,hyaw:0};
 const KEYS={};const JOY={x:0,y:0};let G3=null,GALLOP=false,TX={};
 function resetPlayer3(){Object.assign(P3,{x:0,z:42,yaw:0,pitch:0,mounted:true,hx:0,hz:42,hyaw:0})}
-const TRAVEL={castillo:['Castillo',0,36,0,1],trono:['Sala del trono',0,-3.5,0,0],arsenal:['Arsenal',-62,40,0,1],garaje:['Tanques',72,44,0,1],cuartel:['Cuartel',46,48,Math.PI,1],aerodromo:['Aeródromo',80,-28,0,1],puerto:['Puerto',104,45,-Math.PI/2,1],iglesia:['Iglesia',-100,-10,0,1],pueblo:['Pueblo',-100,62,0,1]};
+const TRAVEL={castillo:['Castillo',0,36,0,1],trono:['Sala del trono',0,-3.5,0,0],arsenal:['Arsenal',-62,40,0,1],garaje:['Tanques',72,44,0,1],cuartel:['Cuartel',46,48,Math.PI,1],aerodromo:['Aeródromo',80,-28,0,1],puerto:['Puerto',104,45,-Math.PI/2,1],iglesia:['Iglesia',-100,-10,0,1],pueblo:['Pueblo',-100,62,0,1],barrio:['Barrio nuevo',0,-114,0,1]};
 const INTER=[{k:'arsenal',n:'Entrar en el Arsenal',x:-62,z:24,r:7},{k:'garaje',n:'Parque de tanques',x:72,z:30,r:8},{k:'cuartel',n:'Cuartel: tareas',x:45,z:64,r:4.5},
   {k:'aerodromo',n:'Torre del aeródromo',x:80,z:-41,r:6},{k:'puerto',n:'Puerto militar',x:114,z:45,r:7},{k:'iglesia',n:'Tocar la campana',x:-100,z:-20,r:4},
   {k:'castillo',n:'Mesa de guerra',x:0,z:-5.4,r:2.6},{k:'trono',n:'Sentarse en el trono',x:0,z:-11.4,r:2.2}];
@@ -1467,7 +1469,7 @@ function buildWorld3(){
   // campos y olivos
   plane(40,40,MAT({map:texR(TX.wheat,6,6)}),-145,.025,-60);plane(36,30,MAT({map:texR(TX.wheat,6,5)}),-140,.025,-110);
   // árboles
-  const zones=[[-30,-30,30,30],[-160,22,-70,135],[-118,-45,-82,0],[-78,8,-44,40],[50,0,95,36],[26,44,64,80],[-110,-82,92,-40],[96,-200,250,200],[-168,-82,-118,-38],[-162,-128,-118,-92],[-90,-122,-30,-92],[55,88,125,165],[-104,-20,-96,140]];
+  const zones=[[-30,-30,30,30],[-160,22,-70,135],[-118,-45,-82,0],[-78,8,-44,40],[50,0,95,36],[26,44,64,80],[-110,-82,92,-40],[96,-200,250,200],[-168,-82,-118,-38],[-162,-128,-118,-92],[-90,-122,-30,-92],[55,88,125,165],[-104,-20,-96,140],[-78,-185,78,-118]];
   const free=(x,z)=>!zones.some(([a,b,c,d])=>x>a-3&&x<c+3&&z>b-3&&z<d+3)&&Math.abs(z-40)>7&&Math.abs(x-34)>6;
   const pts=[];let tries=0;while(pts.length<420&&tries<8000){tries++;const x=-170+Math.random()*290,z=-170+Math.random()*340;if(free(x,z))pts.push([x,z,.7+Math.random()*.7,Math.random()])}
   const olive=[];for(let x=58;x<=122;x+=7)for(let z=91;z<=162;z+=7)olive.push([x+(Math.random()-.5)*1.5,z+(Math.random()-.5)*1.5,.8+Math.random()*.3]);
@@ -1648,7 +1650,7 @@ function loop(ts){requestAnimationFrame(loop);
     if(!init3()){if(!box.dataset.err){box.dataset.err=1;box.insertAdjacentHTML('afterbegin','<p class="note" style="padding:40px;text-align:center">No se ha podido cargar el motor 3D. Revisa tu conexión y recarga la página.</p>')}return}}
   const el=G3.r.domElement;if(el.parentNode!==box)box.prepend(el);
   const w=box.clientWidth,h=el.clientHeight||480;if(G3.w!==w||G3.h!==h){G3.r.setSize(w,h,false);G3.cam.aspect=w/h;G3.cam.updateProjectionMatrix();G3.w=w;G3.h=h}
-  const sig=UK.map(k=>S.army[k]).join()+(S.skin&&S.skin.hat);if(sig!==G3.armySig){G3.armySig=sig;buildArmy3()}const bsig=JSON.stringify((S.emp&&S.emp.build)||{});if(bsig!==G3.bSig){G3.bSig=bsig;buildCity3()}
+  const sig=UK.map(k=>S.army[k]).join()+(S.skin&&S.skin.hat);if(sig!==G3.armySig){G3.armySig=sig;buildArmy3()}const bsig=JSON.stringify((S.emp&&S.emp.build)||{});if(bsig!==G3.bSig){G3.bSig=bsig;buildCity3()}const csig=JSON.stringify(S.civ||[]);if(csig!==G3.cSig){G3.cSig=csig;buildCiv3()}
   const ts2=IDS.map(id=>S.owner[id]).join();if(ts2!==G3.tableSig){G3.tableSig=ts2;drawTable3()}
   const dt=Math.min(.05,(ts-(G3.last||ts))/1000);G3.last=ts;G3.t+=dt;
   update3(dt);if(G3.sky)G3.sky.position.copy(G3.cam.position);if(G3_PFX&&G3_PFX.r0===G3.r)G3_PFX.render(G3.scene,G3.cam);else G3.r.render(G3.scene,G3.cam)}
@@ -3684,7 +3686,7 @@ function buildCity3(){if(!G3)return;const sc=G3.scene;if(G3.cityG)sc.remove(G3.c
 function seasonFxHTML(){return '';const ch={snow:'❄',leaf:'🍂',petal:'🌸'}[f];let h='';for(let i=0;i<16;i++)h+=`<i style="left:${(i*6.4+rand(5))%100}%;animation-delay:-${(Math.random()*10).toFixed(1)}s;animation-duration:${(8+Math.random()*6).toFixed(1)}s;font-size:${11+rand(10)}px">${ch}</i>`;return `<div class="seasonfx" aria-hidden="true">${h}</div>`}
 // ---------- pestañas Imperio y Operaciones ----------
 function imperioHTML(){const e=E0(),lvl=(S.prog&&S.prog.lvl)||1,se=SEASON(),act=e.act;
-  let h=`<h2>Tu imperio</h2><div class="sub">Dificultad</div><div class="diffs">${Object.entries(DIFF).map(([k,d])=>`<button class="envb ${e.diff===k?'on':''}" data-diff="${k}" title="${d.d}">${d.n}</button>`).join('')}</div><p class="note">${DIFF[e.diff].d}.</p>
+  let h=`<h2>Tu imperio</h2>${civHTML()}<div class="sub">Dificultad</div><div class="diffs">${Object.entries(DIFF).map(([k,d])=>`<button class="envb ${e.diff===k?'on':''}" data-diff="${k}" title="${d.d}">${d.n}</button>`).join('')}</div><p class="note">${DIFF[e.diff].d}.</p>
     <div class="row"><span>${se.ic} Estación: <b>${se.n}</b></span><b>${3-((S.turn-1)%3)} turno${3-((S.turn-1)%3)>1?'s':''} más</b></div><p class="note">${se.d}</p>`;
   h+=`<div class="sub">Generales famosos · activos ${act.length} de ${genSlots()}</div><div class="gens">${GENS.map(g=>{const own=e.gens.includes(g.id),on=act.includes(g.id),lock=lvl<g.lv;
     return `<div class="gen ${on?'on':''} ${lock?'lock':''}"><span class="gi">${g.ic}</span><div><b>${g.n}</b><small>${g.d}</small></div>${lock?`<small class="gl">Nivel ${g.lv}</small>`:own?`<button class="buy" data-gen="${on?'off':'on'}:${g.id}" ${!on&&act.length>=genSlots()?'disabled':''}>${on?'Retirar':'Activar'}</button>`:`<button class="buy" data-gen="buy:${g.id}" ${S.money<g.cost?'disabled':''}>${fmt(g.cost)} €</button>`}</div>`}).join('')}</div>`;
@@ -3830,7 +3832,7 @@ function occupy(id){S.occ=S.occ||{};S.occ[id]=3}
 const occN=()=>S&&S.occ?Object.keys(S.occ).filter(id=>S.occ[id]>0&&mine(id)).length:0;
 function campAdd(win,mine2,foe){S.camp=S.camp||{w:0,l:0,mk:0,ml:0};S.camp[win?'w':'l']++;const n=o=>UK.reduce((a,k)=>a+((o&&o[k])||0),0);S.camp.ml+=n(mine2);S.camp.mk+=n(foe);
   if(!win){S.hap=Math.max(0,(S.hap??70)-6);log('La derrota hunde la moral de tus tropas y de tu pueblo (−6).','bad')}}
-function serioTurn(ev){resTurn(ev);needTurn(ev);const pay=upkeep();
+function serioTurn(ev){resTurn(ev);needTurn(ev);civTurn(ev);const pay=upkeep();
   if(pay){if(S.money>=pay){S.money-=pay;ev.push(`💼 Pagas del ejército: <b>−${fmt(pay)} €</b>.`)}
     else{S.money=0;const n=Math.ceil((S.army.s||0)*.1);S.army.s=Math.max(0,(S.army.s||0)-n);S.hap=Math.max(0,(S.hap??70)-5);ev.push(`<b style="color:var(--red)">💼 No hay dinero para pagar al ejército: desertan ${n} soldados y la moral baja.</b>`);log(`Sin dinero para las pagas: desertan ${n} soldados.`,'bad')}}
   S.occ=S.occ||{};for(const id of Object.keys(S.occ)){if(!mine(id)){delete S.occ[id];continue}S.occ[id]--;
@@ -3941,6 +3943,63 @@ function lifeAct(k){const a=LACT[k];if(!a)return;const n=N0();if(S.money<a.c){to
   else toast(a.ic,a.n,k==='pan'?'Pan recién hecho de la tahona':k==='guiso'?'Un buen cocido en la cocina del castillo':k==='bano'?'Te sientes limpio y presentable':'Te sientes mejor','');save();render()}
 function lifeHTML(mini){const n=N0();const bar=k=>{const v=Math.round(n[k]);return `<div class="nrow"><span>${NEEDS[k][0]} ${v<25?NEEDS[k][1]:NEEDS[k][2]}</span><div class="nbar"><i style="width:${v}%;background:${v<25?'var(--red)':v<50?'var(--brass)':'var(--green)'}"></i></div></div>`};
   return `<div class="${mini?'lifebox':'lifep'}">${mini?'':'<div class="sub">Tu vida</div>'}${Object.keys(NEEDS).map(bar).join('')}<div class="lbtns">${Object.keys(LACT).map(k=>`<button class="buy" data-life="${k}" title="${LACT[k].n}">${LACT[k].ic} ${mini?'':LACT[k].n}${LACT[k].c?` · ${LACT[k].c} €`:''}</button>`).join('')}</div></div>`}
+
+// ================= CONSTRUIR EN LA CIUDAD: barrio nuevo =================
+const CIV={casa:{n:'Casas para el pueblo',ic:'🏠',c:800,t:2,d:'+3 de felicidad al terminar y +15 € por turno'},hotel:{n:'Hotel',ic:'🏨',c:2500,t:3,d:'Llegan turistas: +70 € por turno'},
+  monumento:{n:'Monumento',ic:'🗽',c:3000,t:3,d:'+10 de felicidad al terminar y +1 por turno'},feria:{n:'Feria con carrusel',ic:'🎠',c:1500,t:2,d:'La gente se divierte: +2 de felicidad por turno'},mercado:{n:'Mercado con cocineros',ic:'🍲',c:1200,t:2,d:'Producen comida: +8 🌾 por turno'}};
+const civL=()=>S.civ||(S.civ=[]);
+function civBuild(k){const c=CIV[k];if(!c)return;if(civL().length>=10){toast('🏗️','Barrio lleno','Ya no cabe más en el barrio nuevo','');return}if(S.money<c.c){toast('💶','No tienes dinero',`${c.n} cuesta ${fmt(c.c)} €`,'');return}
+  S.money-=c.c;civL().push({k,left:c.t});sfx('coin');toast(c.ic,'Obras empezadas',`${c.n}: ${c.t} turnos de obra. Míralo en «Mi región en 3D» → Barrio nuevo`,'');save();render()}
+function civTurn(ev){let inc=0,hap=0,food=0;for(const b of civL()){if(b.left>0){b.left--;if(!b.left){ev.push(`🏗️ <b>¡Terminada la obra!</b> ${CIV[b.k].ic} ${CIV[b.k].n} en el barrio nuevo.`);if(b.k==='casa')hap+=3;if(b.k==='monumento')hap+=10}continue}
+    if(b.k==='casa')inc+=15;if(b.k==='hotel')inc+=70;if(b.k==='monumento')hap+=1;if(b.k==='feria')hap+=2;if(b.k==='mercado')food+=8}
+  if(inc){S.money+=inc;ev.push(`🏨 Barrio nuevo: +${inc} € de alquileres y turistas.`)}if(hap)S.hap=Math.min(100,(S.hap??70)+hap);if(food)res0().f+=food}
+function civHTML(){const L=civL();return `<div class="sub">Construir en tu ciudad · barrio nuevo (${L.length}/10)</div>${Object.keys(CIV).map(k=>{const c=CIV[k],n=L.filter(b=>b.k===k).length;return `<div class="gcard"><span class="gi">${c.ic}</span><div><b>${c.n}${n?` · tienes ${n}`:''}</b><small>${c.d} · ${c.t} turnos de obra</small></div><button class="buy" data-civ="${k}" ${S.money<c.c||L.length>=10?'disabled':''}>${fmt(c.c)} €</button></div>`}).join('')}
+  ${L.filter(b=>b.left>0).map(b=>`<div class="row"><span>🏗️ En obras: ${CIV[b.k].n}</span><b>${b.left} turno${b.left>1?'s':''}</b></div>`).join('')}<small class="note">Mira cómo trabajan los obreros en «Mi región en 3D» → Barrio nuevo.</small>`}
+function buildCiv3(){if(!G3)return;const sc=G3.scene;if(G3.civG)sc.remove(G3.civG);const g=new THREE.Group();sc.add(g);G3.civG=g;G3.civAnim=[];
+  if(!G3.civHook){G3.civHook=1;G3.anim.push((t,dt)=>(G3.civAnim||[]).forEach(f=>f(t,dt||.016)))}
+  const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.85},o||{})),B=(w,h,d,m,x,y,z,p)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.castShadow=b.receiveShadow=true;(p||g).add(b);return b};
+  const road=new THREE.Mesh(new THREE.PlaneGeometry(150,8),MAT({map:texR(TX.dirt,30,2)}));road.rotation.x=-Math.PI/2;road.position.set(0,.03,-126);road.receiveShadow=true;g.add(road);
+  const worker=(x,z,p)=>{const w=makePerson({cloth:0x2f4a6a,pants:0x2a2a30,hat:'brodie',hatColor:0xe8b820,belt:true});w.position.set(x,0,z);w.traverse(o=>{if(o.isMesh)o.castShadow=true});(p||g).add(w);return w};
+  const person=(x,z,cl,p)=>{const w=makePerson({cloth:cl||[0x8a3a2a,0x2a4a7a,0x6a6a3a,0x5a2a5a,0x3a5a4a][Math.floor(Math.random()*5)],pants:0x2a2a30,hair:[0x2a1a10,0x6a4a2a,0x1a1a1a][Math.floor(Math.random()*3)]});w.position.set(x,0,z);(p||g).add(w);return w};
+  civL().forEach((b,i)=>{const x=-56+(i%5)*28,z=-142-Math.floor(i/5)*30,c=CIV[b.k],prog=b.left>0?1-b.left/c.t:1,G=new THREE.Group();G.position.set(x,0,z);g.add(G);
+    const H={casa:7,hotel:18,monumento:12,feria:6,mercado:4}[b.k];
+    if(b.left>0){B(16,.4,14,M(0x9a9488),0,.2,0,G);const hh=Math.max(1.2,H*prog);B(13,hh,11,M(0xb8a888,{map:TX.plaster}),0,hh/2+.4,0,G);
+      const pm=M(0x8a6a3a);for(let px=-7;px<=7;px+=3.5)for(const pz of[-6,6]){const pl=B(.12,hh+3,.12,pm,px,(hh+3)/2,pz,G)}for(let y=2;y<hh+3;y+=2.2){B(14.4,.15,.15,pm,0,y,-6,G);B(14.4,.15,.15,pm,0,y,6,G);B(14.4,.08,1.2,M(0x7a5a30),0,y-.1,6.7,G)}
+      const crane=new THREE.Group();crane.position.set(9,0,-4);G.add(crane);const cy=M(0xe8b820);B(.8,H+12,.8,cy,0,(H+12)/2,0,crane);const jib=new THREE.Group();jib.position.y=H+12;crane.add(jib);B(18,.6,.6,cy,-5,0,0,jib);B(2,1.5,1.5,M(0x666666),4,-.5,0,jib);const hook=B(.1,6,.1,M(0x222222),-12,-3,0,jib);B(1.2,.6,1.2,M(0x8a5a3a),-12,-6.3,0,jib);
+      G3.civAnim.push(t=>{jib.rotation.y=Math.sin(t*.25+i)*.9});
+      const ws=[];for(let k=0;k<5;k++){const w=worker(-5+k*2.5,7.5+(k%2)*1.2,G);w.rotation.y=Math.PI;ws.push(w)}
+      const carrier=worker(-9,4,G);const bricks=B(.5,.35,.35,M(0x9a4a2a),0,1.1,.35,carrier);
+      G3.civAnim.push(t=>{ws.forEach((w,k)=>{w.userData.arms[1].rotation.x=-1.2-Math.max(0,Math.sin(t*7+k*1.7))*1.1;w.userData.arms[0].rotation.x=-.4});
+        const ph=(t*.25+i)%2,fw=ph<1;carrier.position.z=fw?4-ph*10:-6+(ph-1)*10;carrier.rotation.y=fw?Math.PI:0;bricks.visible=fw;const wl=Math.sin(t*8);carrier.userData.legs[0].rotation.x=wl*.5;carrier.userData.legs[1].rotation.x=-wl*.5;carrier.userData.arms.forEach(a=>a.rotation.x=fw?-1.1:wl*.4);
+        if(Math.random()<.02&&typeof G3.dust==='function')G3.dust(x,z)});
+      const sg=new THREE.Mesh(new THREE.PlaneGeometry(6,1.4),new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(cvs(256,60,q=>{q.fillStyle='#e8b820';q.fillRect(0,0,256,60);q.fillStyle='#1a1a1a';for(let k=-60;k<256;k+=40){q.beginPath();q.moveTo(k,60);q.lineTo(k+20,60);q.lineTo(k+50,0);q.lineTo(k+30,0);q.fill()}q.fillStyle='#fff';q.fillRect(30,12,196,36);q.fillStyle='#1a1a1a';q.font='bold 24px sans-serif';q.textAlign='center';q.fillText('EN OBRAS · '+b.left+' TURNO'+(b.left>1?'S':''),128,38)}))}));sg.position.set(0,2.2,8.2);G.add(sg);return}
+    if(b.k==='casa'){const cl=['#f2ece0','#efe0c0','#e8d4b8'][i%3];for(const sx of[-3.5,3.5]){const wm=new THREE.MeshLambertMaterial({map:facadeTex('med',cl)});wm.map=wm.map.clone();wm.map.needsUpdate=true;wm.map.repeat.set(2,2);B(6.5,7,9,wm,sx,3.5,0,G);
+        const rf=new THREE.Mesh(new THREE.ConeGeometry(5.4,2.6,4),MAT({map:TX.tiles}));rf.rotation.y=Math.PI/4;rf.scale.set(1,1,1.3);rf.position.set(sx,8.3,0);rf.castShadow=true;G.add(rf)}
+      for(let k=0;k<2;k++){const p=person(-6+k*12,7,null,G);G3.civAnim.push(t=>{p.position.x=-6+((t*1.2+k*5)%12);p.rotation.y=Math.PI/2;const wl=Math.sin(t*7+k);p.userData.legs[0].rotation.x=wl*.5;p.userData.legs[1].rotation.x=-wl*.5})}}
+    if(b.k==='hotel'){const wm=new THREE.MeshLambertMaterial({map:facadeTex('eu','#e6d6b4')});wm.map=wm.map.clone();wm.map.needsUpdate=true;wm.map.repeat.set(5,6);B(14,18,10,wm,0,9,0,G);B(15,.8,11,M(0x5a4a3a),0,18.4,0,G);
+      const sg=new THREE.Mesh(new THREE.PlaneGeometry(8,1.6),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cvs(256,52,q=>{q.fillStyle='#1a1410';q.fillRect(0,0,256,52);q.fillStyle='#f2d58a';q.font='bold 38px serif';q.textAlign='center';q.fillText('HOTEL ★★★★',128,40)}))}));sg.position.set(0,16.4,5.06);G.add(sg);
+      B(5,.2,3,M(0x8a1a1a),0,3.2,6.4,G);const dm=B(2.4,3,.1,M(0x3a2a1a),0,1.5,5.05,G);for(let k=0;k<3;k++){const p=person(-4+k*4,8+k,null,G);const tg=k;G3.civAnim.push(t=>{const ph=(t*.3+tg*.33)%1;p.position.z=12-ph*7;p.position.x=-4+tg*4-ph*(-4+tg*4);p.rotation.y=Math.PI;const wl=Math.sin(t*7+tg);p.userData.legs[0].rotation.x=wl*.5;p.userData.legs[1].rotation.x=-wl*.5;p.visible=ph<.95})}}
+    if(b.k==='monumento'){B(8,1.2,8,M(0xb8b0a0,{map:TX.stone}),0,.6,0,G);B(5.5,3,5.5,M(0xc8c0b0,{map:TX.stone}),0,2.7,0,G);const st=makePerson({cloth:0xb08a3a,pants:0xb08a3a,skin:0xb08a3a,hat:'peaked',hatColor:0xb08a3a,hair:0xb08a3a});
+      st.traverse(o=>{if(o.isMesh){o.material=new THREE.MeshStandardMaterial({color:0xb08a3a,metalness:.7,roughness:.35});o.castShadow=true}});st.scale.setScalar(2.6);st.position.y=4.2;st.userData.arms[1].rotation.x=-2.6;G.add(st);
+      for(let k=0;k<4;k++){const p=person(Math.cos(k*1.6)*7,Math.sin(k*1.6)*7,null,G);p.rotation.y=Math.atan2(-Math.cos(k*1.6),-Math.sin(k*1.6));if(k===1)p.userData.arms[1].rotation.x=-2.2}}
+    if(b.k==='feria'){B(14,.3,14,M(0x6a5a4a),0,.15,0,G);const car=new THREE.Group();car.position.y=.3;G.add(car);const base=new THREE.Mesh(new THREE.CylinderGeometry(5.5,5.5,.5,24),M(0xd8c8a0));base.position.y=.25;car.add(base);
+      const pole=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,6,10),M(0xd4af37,{metalness:.7,roughness:.3}));pole.position.y=3.2;car.add(pole);const cn=new THREE.Mesh(new THREE.ConeGeometry(6.2,2.6,16),new THREE.MeshLambertMaterial({map:stripeTex(['#c8241c','#f0ece0'],16)}));cn.position.y=7.3;cn.castShadow=true;car.add(cn);
+      const riders=[];for(let k=0;k<8;k++){const a=k/8*6.283,h=makeHorse({coat:[0xf2eee6,0xc89a4a,0x8a5a3a,0x222222][k%4],mane:0xe8e0d0,gold:true});h.scale.setScalar(.42);h.position.set(Math.cos(a)*4,1.2,Math.sin(a)*4);h.rotation.y=-a;car.add(h);
+        const rp=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,5,6),M(0xd4af37,{metalness:.7}));rp.position.set(Math.cos(a)*4,3.2,Math.sin(a)*4);car.add(rp);let rd=null;if(k%2===0){rd=makePerson({cloth:[0xc84a2a,0x2a6ac8,0xe8c820,0x3aa84a][k/2|0],pants:0x2a2a40});rd.scale.setScalar(.75);rd.position.set(0,1.6,0);rd.userData.legs.forEach((l,j)=>{l.rotation.x=-1.2;l.rotation.z=(j?-1:1)*.4});h.add(rd)}riders.push({h,a,rd})}
+      G3.civAnim.push((t,dt)=>{car.rotation.y+=dt*.7;riders.forEach((r,k)=>{r.h.position.y=1.2+Math.sin(t*3+k*1.3)*.5;if(r.rd)r.rd.userData.arms[0].rotation.x=-1.8+Math.sin(t*2+k)*.6})});
+      for(let k=0;k<6;k++){const a=k/6*6.283,p=person(Math.cos(a)*8.5,Math.sin(a)*8.5,null,G);p.rotation.y=Math.atan2(-Math.cos(a),-Math.sin(a));G3.civAnim.push(t=>{if(k%2)p.userData.arms[1].rotation.x=-2.5+Math.sin(t*6+k)*.3})}}
+    if(b.k==='mercado'){const smoke=[];for(let k=0;k<3;k++){const sx=-6+k*6,aw=new THREE.Mesh(new THREE.BoxGeometry(5,.15,3.4),new THREE.MeshLambertMaterial({map:stripeTex([['#2a6a3a','#f0ece0'],['#c8241c','#f0ece0'],['#2a4a8a','#f0ece0']][k],8)}));aw.position.set(sx,3.2,0);aw.rotation.x=.15;aw.castShadow=true;G.add(aw);
+        for(const px of[-2.3,2.3])B(.15,3.2,.15,M(0x5a3a1e),sx+px,1.6,-1.5,G);B(4.6,1,1.4,M(0x7a5a30,{map:TX.wood}),sx,.5,1,G);
+        const pot=new THREE.Mesh(new THREE.CylinderGeometry(.5,.42,.6,14),M(0x3a3a3a,{metalness:.6,roughness:.4}));pot.position.set(sx-1,1.3,1);G.add(pot);const fire=new THREE.PointLight(0xff8a30,.8,4);fire.position.set(sx-1,1.1,1.3);G.add(fire);
+        for(let q=0;q<4;q++){const bb=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),M([0xd8a040,0xc84a2a,0x6a9a3a][q%3]));bb.position.set(sx+.4+q*.35,1.08,1.1);G.add(bb)}
+        const ck=makePerson({cloth:0xf4f2ec,pants:0x2a2a30,hat:'beret',hatColor:0xf4f2ec,belt:true});ck.position.set(sx-1,0,-.4);ck.traverse(o=>{if(o.isMesh)o.castShadow=true});G.add(ck);const cap=new THREE.Mesh(new THREE.CylinderGeometry(.16,.13,.28,10),M(0xffffff));cap.position.set(0,2.05,0);ck.add(cap);
+        const sp=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.7,5),M(0x6a4a2a));sp.position.set(0,-.6,.1);ck.userData.arms[1].add(sp);
+        const cu=person(sx+1,4.2,null,G);cu.rotation.y=Math.PI;smoke.push({x:sx-1,z:1,ck,k,fire})}
+      const st=new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cvs(64,64,q=>{const gg=q.createRadialGradient(32,32,0,32,32,32);gg.addColorStop(0,'rgba(255,255,255,.8)');gg.addColorStop(1,'rgba(255,255,255,0)');q.fillStyle=gg;q.fillRect(0,0,64,64)})),transparent:true,depthWrite:false});
+      const puffs=[];for(let q=0;q<18;q++){const p=new THREE.Sprite(st.clone());p.userData.ph=Math.random()*3;G.add(p);puffs.push(p)}
+      G3.civAnim.push(t=>{smoke.forEach(s0=>{s0.ck.userData.arms[1].rotation.x=-1.1+Math.sin(t*5+s0.k)*.45;s0.ck.userData.arms[1].rotation.z=Math.cos(t*5+s0.k)*.3;s0.fire.intensity=.6+Math.random()*.4});
+        puffs.forEach((p,q)=>{const s0=smoke[q%smoke.length],ph=(t*.5+p.userData.ph)%3;p.position.set(s0.x+Math.sin(t+q)*.2,1.7+ph*1.2,s0.z);p.scale.setScalar(.5+ph*.6);p.material.opacity=Math.max(0,.6-ph*.2)})})}});
+}
 
 const CITYREG={madrid:'mad',barcelona:'cat',sevilla:'and'};
 function cityOwner(c){if(!S.world&&CITYREG[c.id])return S.owner[CITYREG[c.id]];if(S.world&&S.owner[c.c]!==undefined)return S.owner[c.c];return c.c}
